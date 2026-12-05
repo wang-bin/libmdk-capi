@@ -28,6 +28,26 @@ typedef enum MDK_SurfaceType {
     MDK_SurfaceType_Wayland,
 } MDK_SurfaceType;
 
+/*!
+  Pack the native window and its display connection. Specify X11 or Wayland for
+  external windows on those platforms. For external Wayland Vulkan, use wl_surface*.
+  For Vulkan, a null display uses the matching global display option.
+  With a non-null window, keep window, display and type fixed for the binding.
+  Pass the same values to updateNativeSurface2 to resize.
+  Before changing the binding, call resizeSurface(player, -1, -1) to stop all
+  surfaces and wait for context release. Keep both handles alive until it returns.
+  Use window as vo_opaque for setRenderAPI.
+ */
+typedef struct mdkNativeSurface {
+#ifdef __cplusplus
+    void* window = nullptr;
+    void* display = nullptr;
+#else
+    void* window;
+    void* display;
+#endif
+} mdkNativeSurface;
+
 typedef struct mdkCurrentMediaChangedCallback {
     void (*cb)(void* opaque);
     void* opaque;
@@ -235,7 +255,9 @@ typedef struct mdkPlayerAPI {
  * \brief updateNativeSurface
  * If surface is not created, create rendering context internally by createSurface() and attached to native surface
  * native surface MUST be not null before destroying player
- type: ignored if win ptr does not change (request to resize)
+ * \param surface is always the native window/handle (HWND, Window, wl_surface*, ...). Unchanged ABI.
+ * For X11/Wayland display connection, use updateNativeSurface2 or SetGlobalOption("X11Display"/"wl_display*").
+ * For foreign X11 and Wayland windows, pass the corresponding type.
  */
     void (*updateNativeSurface)(struct mdkPlayer*, void* surface, int width, int height, enum MDK_SurfaceType type);
 
@@ -555,6 +577,13 @@ NOTE:
   \param nits zero clears the override. Negative values are ignored.
 */
     void (*setMaxLuma)(struct mdkPlayer*, float nits, void* vo_opaque);
+/*!
+ * \brief updateNativeSurface2
+ * Attach a window and optional display, or resize the existing mdkNativeSurface binding.
+ * Check offsetof(mdkPlayerAPI, updateNativeSurface2) < size before calling.
+ */
+    void (*updateNativeSurface2)(struct mdkPlayer*, const mdkNativeSurface* surface, int width, int height, enum MDK_SurfaceType type);
+    void (*createSurface2)(struct mdkPlayer*, const mdkNativeSurface* surface, enum MDK_SurfaceType type);
     // TODO: updateRenderResources() // for vk, not in renderpass
 } mdkPlayerAPI;
 

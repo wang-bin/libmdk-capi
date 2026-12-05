@@ -218,6 +218,25 @@ void MDK_Player_createSurface(mdkPlayer* p, void* nativeHandle, MDK_SurfaceType 
     p->createSurface(nativeHandle, Player::SurfaceType(type));
 }
 
+void MDK_Player_updateNativeSurface2(mdkPlayer* p, const mdkNativeSurface* surface, int width, int height, MDK_SurfaceType type)
+{
+    if (surface)
+        p->updateNativeSurface(Player::NativeSurface{.window = surface->window, .display = surface->display},
+                               width, height, Player::SurfaceType(type));
+}
+
+void MDK_Player_createSurface2(mdkPlayer* p, const mdkNativeSurface* surface, MDK_SurfaceType type)
+{
+    if (!surface) {
+        p->createSurface(nullptr, Player::SurfaceType(type));
+        return;
+    }
+    p->createSurface(Player::NativeSurface{
+        .window = surface->window,
+        .display = surface->display,
+    }, Player::SurfaceType(type));
+}
+
 void MDK_Player_resizeSurface(mdkPlayer* p, int w, int h)
 {
     p->resizeSurface(w, h);
@@ -257,7 +276,17 @@ void MDK_Player_scale(mdkPlayer* p, float x, float y, void* vo_opaque)
 
 void MDK_Player_setRenderAPI(mdkPlayer* p, const mdkRenderAPI* api, void* vo_opaque)
 {
-    p->setRenderAPI(from_c(*reinterpret_cast<const MDK_RenderAPI*>(api), api).get(), vo_opaque);
+    if (!api) {
+        clog << "setRenderAPI requires a RenderAPI descriptor" << endl;
+        return;
+    }
+    const auto type = *reinterpret_cast<const MDK_RenderAPI*>(api);
+    const auto render_api = from_c(type, api);
+    if (!render_api) {
+        clog << "Unsupported RenderAPI type " << (type & 0xffff) << endl;
+        return;
+    }
+    p->setRenderAPI(render_api.get(), vo_opaque);
 }
 
 mdkRenderAPI* MDK_Player_renderAPI(mdkPlayer* p, void* vo_opaque)
@@ -658,6 +687,8 @@ const mdkPlayerAPI* mdkPlayerAPI_new()
     SET_API(onSubtitleText);
     SET_API(setVideoLayers);
     SET_API(setMaxLuma);
+    SET_API(updateNativeSurface2);
+    SET_API(createSurface2);
 #undef SET_API
     return p;
 }
