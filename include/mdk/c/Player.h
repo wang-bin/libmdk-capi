@@ -28,6 +28,22 @@ typedef enum MDK_SurfaceType {
     MDK_SurfaceType_Wayland,
 } MDK_SurfaceType;
 
+/*!
+  Pack the native window and its display connection. Specify X11 or Wayland for
+  external windows on those platforms. For external Wayland, use wl_surface* for
+  Vulkan or wl_egl_window* for EGL.
+  For both EGL and Vulkan, a null display uses the matching global display option.
+  Pass the same values to updateNativeSurface2 to resize.
+  When a display is bound, or before changing display or surface type, call
+  resizeSurface(player, -1, -1) to stop all surfaces and wait for context release.
+  Keep both handles alive until it returns.
+  Use window as vo_opaque for setRenderAPI.
+ */
+typedef struct mdkNativeSurface {
+    void* window;
+    void* display;
+} mdkNativeSurface;
+
 typedef struct mdkCurrentMediaChangedCallback {
     void (*cb)(void* opaque);
     void* opaque;
@@ -235,7 +251,9 @@ typedef struct mdkPlayerAPI {
  * \brief updateNativeSurface
  * If surface is not created, create rendering context internally by createSurface() and attached to native surface
  * native surface MUST be not null before destroying player
- type: ignored if win ptr does not change (request to resize)
+ * \param surface is always the native window/handle (HWND, Window, wl_surface*, ...). Unchanged ABI.
+ * For X11/Wayland display connection, use updateNativeSurface2 or SetGlobalOption("X11Display"/"wl_display*").
+ * For foreign X11 and Wayland windows, pass the corresponding type.
  */
     void (*updateNativeSurface)(struct mdkPlayer*, void* surface, int width, int height, enum MDK_SurfaceType type);
 
@@ -435,7 +453,7 @@ NOTE:
   RenderAPI provides platform/api dependent resources for video renderer and rendering context corresponding to vo_opaque. It's used by
   1. create internal render context via updateNativeSurface() using given api. MUST be called before any other functions have parameter vo_opaque and updateNativeSurface()!
     To use a RenderAPI other than OpenGL, call setRenderAPI() before binding the surface.
-    For a window-specific configuration, vo_opaque is the native window handle.
+    For a window-specific configuration, vo_opaque is the native handle (mdkNativeSurface.window).
     A null vo_opaque supplies the default type and creation options for SDK-created contexts.
     Supply native resources and callbacks for a specific output. To override the
     defaults for a window, call setRenderAPI() with its handle before each attachment.
@@ -558,6 +576,12 @@ NOTE:
   \param nits zero clears the override. Negative values are ignored.
 */
     void (*setMaxLuma)(struct mdkPlayer*, float nits, void* vo_opaque);
+/*!
+ * \brief updateNativeSurface2
+ * Attach a window and optional display, or resize the existing mdkNativeSurface binding.
+ * Check that size includes the entire function pointer before calling.
+ */
+    void (*updateNativeSurface2)(struct mdkPlayer*, const mdkNativeSurface* surface, int width, int height, enum MDK_SurfaceType type);
     // TODO: updateRenderResources() // for vk, not in renderpass
 } mdkPlayerAPI;
 

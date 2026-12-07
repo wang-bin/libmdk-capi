@@ -361,20 +361,27 @@ examples:
         GBM,
         Wayland,
     };
+    // When a display is bound, or before changing display/type, stop with resizeSurface(-1, -1) first.
+    using NativeSurface = mdkNativeSurface;
 /*!
  * \brief updateNativeSurface
  * If surface is not created, create rendering context internally by createSurface() and attached to native surface
  * native surface MUST be not null before destroying player
+ * void* overload: native window/handle only (unchanged ABI). Use NativeSurface overload to also pass display.
  */
-// type: ignored if win ptr does not change (request to resize)
     void updateNativeSurface(void* surface, int width = -1, int height = -1, SurfaceType type = SurfaceType::Auto) {
         MDK_CALL(p, updateNativeSurface, surface, width, height, (MDK_SurfaceType)type);
+    }
+
+    void updateNativeSurface(const NativeSurface& surface, int width = -1, int height = -1, SurfaceType type = SurfaceType::Auto) {
+        MDK_CALL2(p, updateNativeSurface2, &surface, width, height, (MDK_SurfaceType)type);
     }
 
     void createSurface(void* nativeHandle = nullptr, SurfaceType type = SurfaceType::Auto) {
         MDK_CALL(p, createSurface, nativeHandle, (MDK_SurfaceType)type);
     }
 
+    // Negative width and height stop all surfaces and wait for context release.
     void resizeSurface(int w, int h) {
         MDK_CALL(p, resizeSurface, w, h);
     }
@@ -587,7 +594,7 @@ NOTE:
   RenderAPI provides platform/api dependent resources for video renderer and rendering context corresponding to vo_opaque. It's used by
   1. create internal render context via updateNativeSurface() using given api. MUST be called before any other functions have parameter vo_opaque and updateNativeSurface()!
     To use a RenderAPI other than OpenGL, call setRenderAPI() before binding the surface.
-    For a window-specific configuration, vo_opaque is the native window handle.
+    For a window-specific configuration, vo_opaque is the native handle (NativeSurface::window).
     A null vo_opaque supplies the default type and creation options for SDK-created contexts.
     Supply native resources and callbacks for a specific output. To override the
     defaults for a window, call setRenderAPI() with its handle before each attachment.

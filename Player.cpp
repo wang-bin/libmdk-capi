@@ -218,6 +218,12 @@ void MDK_Player_createSurface(mdkPlayer* p, void* nativeHandle, MDK_SurfaceType 
     p->createSurface(nativeHandle, Player::SurfaceType(type));
 }
 
+void MDK_Player_updateNativeSurface2(mdkPlayer* p, const mdkNativeSurface* surface, int width, int height, MDK_SurfaceType type)
+{
+    p->updateNativeSurface(surface ? Player::NativeSurface{.window = surface->window, .display = surface->display} : Player::NativeSurface{},
+                           width, height, Player::SurfaceType(type));
+}
+
 void MDK_Player_resizeSurface(mdkPlayer* p, int w, int h)
 {
     p->resizeSurface(w, h);
@@ -668,6 +674,7 @@ const mdkPlayerAPI* mdkPlayerAPI_new()
     SET_API(onSubtitleText);
     SET_API(setVideoLayers);
     SET_API(setMaxLuma);
+    SET_API(updateNativeSurface2);
 #undef SET_API
     return p;
 }
