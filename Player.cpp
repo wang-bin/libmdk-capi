@@ -257,7 +257,17 @@ void MDK_Player_scale(mdkPlayer* p, float x, float y, void* vo_opaque)
 
 void MDK_Player_setRenderAPI(mdkPlayer* p, const mdkRenderAPI* api, void* vo_opaque)
 {
-    p->setRenderAPI(from_c(*reinterpret_cast<const MDK_RenderAPI*>(api), api).get(), vo_opaque);
+    if (!api) {
+        clog << "setRenderAPI requires a RenderAPI descriptor" << endl;
+        return;
+    }
+    const auto type = *reinterpret_cast<const MDK_RenderAPI*>(api);
+    const auto render_api = from_c(type, api);
+    if (!render_api) {
+        clog << "Unsupported RenderAPI type " << (type & 0xffff) << endl;
+        return;
+    }
+    p->setRenderAPI(render_api.get(), vo_opaque);
 }
 
 mdkRenderAPI* MDK_Player_renderAPI(mdkPlayer* p, void* vo_opaque)

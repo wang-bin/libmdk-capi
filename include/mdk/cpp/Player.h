@@ -586,9 +586,11 @@ NOTE:
   RenderAPI
   RenderAPI provides platform/api dependent resources for video renderer and rendering context corresponding to vo_opaque. It's used by
   1. create internal render context via updateNativeSurface() using given api. MUST be called before any other functions have parameter vo_opaque and updateNativeSurface()!
-    To use RenderAPI other than OpenGL, setRenderAPI() MUST be called before add/updateNativeSurface(), and vo_opaque MUST be the surface or nullptr.
-    If vo_opaque is nullptr, i.e. the default, then all context will have the same RenderAPI type, and call setRenderAPI() once is enough.
-    If vo_opaque is surface(not null), each surface can have it's own RenderAPI type.
+    To use a RenderAPI other than OpenGL, call setRenderAPI() before binding the surface.
+    For a window-specific configuration, vo_opaque is the native window handle.
+    A null vo_opaque supplies the default type and creation options for SDK-created contexts.
+    Supply native resources and callbacks for a specific output. To override the
+    defaults for a window, call setRenderAPI() with its handle before each attachment.
     RenderAPI members will be initialized when a rendering context for surface is created, and keep valid in rendering functions like renderVideo()
   2. Set foreign context provided by user. setRenderAPI() and other functions with vo_opaque parameter can be called in any order
   3. render. renderVideo() will use the given api for vo_opaque
@@ -600,8 +602,7 @@ NOTE:
 /*!
   \brief setRenderAPI
   set render api for a vo, useful for non-opengl(no way to get current context)
-  \param api
-  To release gfx resources, set null api in rendering thread/context(required by vulkan)
+  \param api must be non-null. To release gfx resources, call setVideoSurfaceSize(-1, -1, vo_opaque) in rendering thread/context
  */
     Player& setRenderAPI(const RenderAPI* api, void* vo_opaque = nullptr) {
         MDK_CALL(p, setRenderAPI, reinterpret_cast<const mdkRenderAPI*>(api), vo_opaque);
@@ -610,6 +611,8 @@ NOTE:
 /*!
   \brief renderApi()
   get render api. For offscreen rendering, may only api type be valid in setRenderAPI(), and other members are filled internally, and used by user after renderVideo()
+  A null vo_opaque queries the default output. For context results, pass the
+  native window handle. SDK-created windows have their own output keys.
  */
     RenderAPI* renderAPI(void* vo_opaque = nullptr) const {
         return reinterpret_cast<RenderAPI*>(MDK_CALL(p, renderAPI, vo_opaque));
