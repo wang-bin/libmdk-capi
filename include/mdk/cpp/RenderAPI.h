@@ -252,7 +252,7 @@ struct VulkanRenderAPI final : RenderAPI {
 ***/
     bool debug = false;
     uint8_t buffers = 2; // 2 for double-buffering
-    int device_index = 0; // -1: dGPU > iGPU > vGPU > software > others. >=0: index
+    int device_index = -2; // >=0: explicit index. -2/-1: prefer the CUDA decoder GPU on Windows, otherwise index 0 (-2) or highest-priority GPU (-1).
     uint32_t max_version = 0; // requires vulkan 1.1
     int gfx_queue_index = 0; // OPTIONAL
     int transfer_queue_index = -1; // OPTIONAL. if not set, will use gfx queue
