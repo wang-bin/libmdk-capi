@@ -154,6 +154,7 @@ struct mdkD3D12RenderAPI {
 #endif
 
 // always declare
+#define MDK_VK_AUTO_DEVICE (-2)
 struct mdkVulkanRenderAPI {
     enum MDK_RenderAPI type;
 
@@ -194,6 +195,8 @@ struct mdkVulkanRenderAPI {
 /*!
   \brief currentCommandBuffer()
   if null, create pool internally(RTT)
+  For CUDA interop, submit each draw on graphics_queue before rendering another frame.
+  MDK must record ownership transfers outside the render pass.
  */
     VkCommandBuffer (*currentCommandBuffer)(void* opaque)/* = nullptr*/;
 /*!
@@ -223,7 +226,7 @@ struct mdkVulkanRenderAPI {
 ***/
     bool debug/* = false*/;
     uint8_t buffers/*  = 2*/; // 2 for double-buffering
-    int device_index/*  = -2*/; // >=0: explicit index. -2/-1: prefer the CUDA decoder GPU on Windows, otherwise index 0 (-2) or highest-priority GPU (-1).
+    int device_index; // Zero selects index 0. Set MDK_VK_AUTO_DEVICE for decoder affinity, -1 for priority fallback.
     uint32_t max_version/*  = 0*/; // requires vulkan 1.1
     int gfx_queue_index/*  = 0*/; // OPTIONAL
     int transfer_queue_index/*  = -1*/; // OPTIONAL. if not set, will use gfx queue

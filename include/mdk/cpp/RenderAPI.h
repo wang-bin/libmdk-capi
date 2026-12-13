@@ -224,6 +224,8 @@ struct VulkanRenderAPI final : RenderAPI {
 /*!
   \brief currentCommandBuffer()
   if null, create pool internally(RTT)
+  For CUDA interop, submit each draw on graphics_queue before rendering another frame.
+  MDK must record ownership transfers outside the render pass.
  */
     VkCommandBuffer (*currentCommandBuffer)(void* opaque) = nullptr;
 /*!
@@ -252,7 +254,8 @@ struct VulkanRenderAPI final : RenderAPI {
 ***/
     bool debug = false;
     uint8_t buffers = 2; // 2 for double-buffering
-    int device_index = -2; // >=0: explicit index. -2/-1: prefer the CUDA decoder GPU on Windows, otherwise index 0 (-2) or highest-priority GPU (-1).
+    static constexpr int AutoDevice = -2; // Prefer the decoder GPU, otherwise index 0.
+    int device_index = AutoDevice; // >=0: explicit index. -1: prefer the decoder GPU, otherwise highest priority.
     uint32_t max_version = 0; // requires vulkan 1.1
     int gfx_queue_index = 0; // OPTIONAL
     int transfer_queue_index = -1; // OPTIONAL. if not set, will use gfx queue
