@@ -208,7 +208,16 @@ struct mdkVulkanRenderAPI {
  */
     void (*endFrame)(void* opaque, VkSemaphore* drawSem/* = nullptr*/)/*= nullptr*/; // can be null if offscreen. wait drawSem before present
 #endif // (VK_VERSION_1_0+0)
-    void* reserved[2];
+    union {
+        void* reserved[2];
+#if (VK_VERSION_1_0+0)
+// Return recording graphics command buffers outside any pass. Submit in before, draw, after order.
+        struct {
+            void* unused;
+            VkCommandBuffer (*externalImageCommands)(void* opaque, bool before);
+        } external;
+#endif
+    };
 
 /*
   Set by user and used internally even if device is provided by user
@@ -233,5 +242,11 @@ struct mdkVulkanRenderAPI {
 // Set to 1 when the foreign instance declared Metal device export and the device enabled VK_EXT_metal_objects.
     uint8_t export_metal_device;
     //const char*
-    uint8_t reserved_opt[31]; // color space etc.
+    union {
+        uint8_t reserved_opt[31];
+// Enable when VK_KHR_external_memory_win32 and samplerYcbcrConversion are enabled.
+// Submit or discard both outside-pass command buffers with the draw before rendering again.
+        uint8_t d3d_interop; // Set to 1 for D3D sharing and externalImageCommands.
+        uint8_t external_image_interop; // Set to 2 for externalImageCommands alone (CUDA or Vulkan decoder).
+    };
 };

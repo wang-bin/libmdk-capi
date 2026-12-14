@@ -119,6 +119,11 @@ unique_ptr<RenderAPI> from_c(MDK_RenderAPI type, const void* data)
         api->transfer_queue_index = c->transfer_queue_index;
         api->compute_queue_index = c->compute_queue_index;
         api->export_metal_device = c->export_metal_device;
+        if ((!is_size || struct_sz >= sizeof(mdkVulkanRenderAPI))
+            && (c->external_image_interop == 1 || c->external_image_interop == 2)) {
+            api->external_image_interop = c->external_image_interop;
+            api->externalImageCommands = c->external.externalImageCommands;
+        }
         api->depth = c->depth;
         return api;
     }
