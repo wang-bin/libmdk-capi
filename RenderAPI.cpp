@@ -20,7 +20,7 @@ using namespace MDK_NS;
 unique_ptr<RenderAPI> from_c(MDK_RenderAPI type, const void* data)
 {
     [[maybe_unused]] const int version = (type >> 16);
-    const int struct_sz = ((type << 2) >> 18) & 0xffff;
+    const auto struct_sz = (static_cast<uint32_t>(type) >> 16) & 0x3fff;
     const bool is_size = (type >> 30) & 0b11;
     type = MDK_RenderAPI(type & 0xffff);
 //    assert(!is_size || version >= (MDK_VERSION_INT(0, 17, 0) >> 8));
@@ -95,6 +95,9 @@ unique_ptr<RenderAPI> from_c(MDK_RenderAPI type, const void* data)
 #if (VK_VERSION_1_0+0)
     case MDK_RenderAPI_Vulkan: {
         auto c = static_cast<const mdkVulkanRenderAPI*>(data);
+// Callers built without Vulkan headers before the layout placeholders pass a smaller structure with shifted fields.
+        if (is_size && struct_sz < sizeof(*c))
+            return nullptr;
         auto api = make_unique<VulkanRenderAPI>();
         api->instance = c->instance;
         api->phy_device = c->phy_device;

@@ -237,6 +237,11 @@ struct VulkanRenderAPI final : RenderAPI {
   3. RTT offscreen rendering, i.e. rtv is set and beginFrame is null(user should wait for draw finish too)
  */
     void (*endFrame)(void* opaque, VkSemaphore* drawSem/* = nullptr*/) = nullptr; // can be null if offscreen. wait drawSem before present
+#else
+// Same layout without Vulkan headers: dispatchable handles, non-dispatchable handles (64-bit on all targets), opaque and callbacks.
+    std::array<void*, 4> vk_handles = {};
+    std::array<uint64_t, 2> vk_objects = {};
+    std::array<void*, 5> vk_callbacks = {};
 #endif // (VK_VERSION_1_0+0)
     std::array<void*, 2> reserved = {};
 /*
