@@ -11,7 +11,11 @@
 #pragma once
 #include "global.h"
 
-typedef enum MDK_RenderAPI {
+typedef enum MDK_RenderAPI
+#ifdef __cplusplus
+    : uint32_t // Values carry the version and structure size in the high bits.
+#endif
+{
     MDK_RenderAPI_Invalid,
     MDK_RenderAPI_OpenGL = 1,
     MDK_RenderAPI_Vulkan = 2,

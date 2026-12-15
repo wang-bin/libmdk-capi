@@ -20,7 +20,7 @@ MDK_NS_BEGIN
   use concrete types in user code, for example D3D11RenderAPI
  */
 struct RenderAPI {
-    enum Type {
+    enum Type : uint32_t {
         Invalid,
         OpenGL = 1,
         Vulkan = 2,
