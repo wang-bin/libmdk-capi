@@ -20,7 +20,8 @@ using namespace MDK_NS;
 unique_ptr<RenderAPI> from_c(MDK_RenderAPI type, const void* data)
 {
     [[maybe_unused]] const int version = (type >> 16);
-    const int struct_sz = ((type << 2) >> 18) & 0xffff;
+    const auto struct_sz = (static_cast<uint32_t>(type) >> 16) & 0x1fff;
+    [[maybe_unused]] const auto has_vulkan_extensions = (static_cast<uint32_t>(type) & (1u << 29)) != 0;
     const bool is_size = (type >> 30) & 0b11;
     type = MDK_RenderAPI(type & 0xffff);
 //    assert(!is_size || version >= (MDK_VERSION_INT(0, 17, 0) >> 8));
@@ -95,6 +96,9 @@ unique_ptr<RenderAPI> from_c(MDK_RenderAPI type, const void* data)
 #if (VK_VERSION_1_0+0)
     case MDK_RenderAPI_Vulkan: {
         auto c = static_cast<const mdkVulkanRenderAPI*>(data);
+// Callers built without Vulkan headers before the layout placeholders pass a smaller structure with shifted fields.
+        if (is_size && struct_sz < sizeof(*c))
+            return nullptr;
         auto api = make_unique<VulkanRenderAPI>();
         api->instance = c->instance;
         api->phy_device = c->phy_device;
@@ -118,8 +122,13 @@ unique_ptr<RenderAPI> from_c(MDK_RenderAPI type, const void* data)
         api->gfx_queue_index = c->gfx_queue_index;
         api->transfer_queue_index = c->transfer_queue_index;
         api->compute_queue_index = c->compute_queue_index;
-        api->export_metal_device = c->export_metal_device;
         api->depth = c->depth;
+        if (is_size && has_vulkan_extensions) {
+            if (c->instance_extensions)
+                api->instance_extensions.insert(c->instance_extensions, c->instance_extensions + c->instance_extension_count);
+            if (c->device_extensions)
+                api->device_extensions.insert(c->device_extensions, c->device_extensions + c->device_extension_count);
+        }
         return api;
     }
 #endif
