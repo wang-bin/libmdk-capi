@@ -162,9 +162,9 @@ struct mdkVulkanRenderAPI {
     enum MDK_RenderAPI type;
 
 #if (VK_VERSION_1_0+0)
-    VkInstance instance/* = VK_NULL_HANDLE*/; // OPTIONAL. shared instance. for internal created context but not foreign context, to load instance extensions
-    VkPhysicalDevice phy_device/* = VK_NULL_HANDLE*/; // OPTIONAL to create internal context. MUST not null for foreign context. Must set if logical device is provided to create internal context.
-    VkDevice device/* = VK_NULL_HANDLE*/; // Optional to create internal context as shared device. Required for foreign context.
+    VkInstance instance/* = VK_NULL_HANDLE*/; // Required for external rendering.
+    VkPhysicalDevice phy_device/* = VK_NULL_HANDLE*/; // Required for external rendering.
+    VkDevice device/* = VK_NULL_HANDLE*/; // Required for external rendering.
     VkQueue graphics_queue/*/* = VK_NULL_HANDLE*/; // OPTIONAL. If null, will use gfx_queue_index. NOT required if vk is create internally
 /*!
   \brief rt
@@ -225,7 +225,7 @@ struct mdkVulkanRenderAPI {
     int graphics_family/*  = -1*/; // MUST if graphics and transfer queue family are different
     int compute_family/*  = -1*/; // optional. it's graphics_family if not set
     int transfer_family/*  = -1*/; // optional. it's graphics_family if not set
-    int present_family/*  = -1*/; // optional. Must set if logical device is provided to create internal context
+    int present_family/*  = -1*/; // optional
 /***
   Render Context Creation Options.
   as input, they are desired values to create an internal context(ignored if context is provided by user). as output, they are result values(if context is not provided by user)
