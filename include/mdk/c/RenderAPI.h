@@ -249,6 +249,7 @@ struct mdkVulkanRenderAPI {
         uint8_t reserved_opt[31];
 // Enable when VK_KHR_external_memory_win32 and samplerYcbcrConversion are enabled.
 // Submit or discard both outside-pass command buffers with the draw before rendering again.
-        uint8_t d3d_interop;
+        uint8_t d3d_interop; // Set to 1 for D3D sharing and externalImageCommands.
+        uint8_t external_image_interop; // Set to 2 for externalImageCommands alone (CUDA or Vulkan decoder).
     };
 };
