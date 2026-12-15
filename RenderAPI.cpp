@@ -20,7 +20,8 @@ using namespace MDK_NS;
 unique_ptr<RenderAPI> from_c(MDK_RenderAPI type, const void* data)
 {
     [[maybe_unused]] const int version = (type >> 16);
-    const auto struct_sz = (static_cast<uint32_t>(type) >> 16) & 0x3fff;
+    const auto struct_sz = (static_cast<uint32_t>(type) >> 16) & 0x1fff;
+    [[maybe_unused]] const auto has_vulkan_extensions = (static_cast<uint32_t>(type) & (1u << 29)) != 0;
     const bool is_size = (type >> 30) & 0b11;
     type = MDK_RenderAPI(type & 0xffff);
 //    assert(!is_size || version >= (MDK_VERSION_INT(0, 17, 0) >> 8));
@@ -121,8 +122,13 @@ unique_ptr<RenderAPI> from_c(MDK_RenderAPI type, const void* data)
         api->gfx_queue_index = c->gfx_queue_index;
         api->transfer_queue_index = c->transfer_queue_index;
         api->compute_queue_index = c->compute_queue_index;
-        api->export_metal_device = c->export_metal_device;
         api->depth = c->depth;
+        if (is_size && has_vulkan_extensions) {
+            if (c->instance_extensions)
+                api->instance_extensions.insert(c->instance_extensions, c->instance_extensions + c->instance_extension_count);
+            if (c->device_extensions)
+                api->device_extensions.insert(c->device_extensions, c->device_extensions + c->device_extension_count);
+        }
         return api;
     }
 #endif

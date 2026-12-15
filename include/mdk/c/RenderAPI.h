@@ -164,6 +164,7 @@ struct mdkVulkanRenderAPI {
 #if (VK_VERSION_1_0+0)
     VkInstance instance/* = VK_NULL_HANDLE*/; // Required for external rendering.
     VkPhysicalDevice phy_device/* = VK_NULL_HANDLE*/; // Required for external rendering.
+// A supplied device must enable samplerYcbcrConversion to import (Android, OHOS etc.) hardware buffers with external formats.
     VkDevice device/* = VK_NULL_HANDLE*/; // Required for external rendering.
     VkQueue graphics_queue/*/* = VK_NULL_HANDLE*/; // OPTIONAL. If null, will use gfx_queue_index. NOT required if vk is create internally
 /*!
@@ -233,14 +234,29 @@ struct mdkVulkanRenderAPI {
     bool debug/* = false*/;
     uint8_t buffers/*  = 2*/; // 2 for double-buffering
     int device_index/*  = 0*/;
-    uint32_t max_version/*  = 0*/; // requires vulkan 1.1
+// Caps the API version when MDK creates the instance (0: use the loader maximum) and reports the actual version on output.
+// For a supplied instance, pass VkApplicationInfo::apiVersion from its creation. 0 is unknown and disables imports that need Vulkan 1.1+, e.g. DMA-BUF.
+    uint32_t max_version/*  = 0*/;
     int gfx_queue_index/*  = 0*/; // OPTIONAL
     int transfer_queue_index/*  = -1*/; // OPTIONAL. if not set, will use gfx queue
     int compute_queue_index/*  = -1*/; // OPTIONAL. if not set, will use gfx queue
 
     int depth/* = 8*/;
-// Set to 1 when the foreign instance declared Metal device export and the device enabled VK_EXT_metal_objects.
-    uint8_t export_metal_device;
-    //const char*
-    uint8_t reserved_opt[31]; // color space etc.
+// Enabled extensions of the supplied handles. The lists and counts are input only for setRenderAPI().
+// Do not read these fields from the object returned by renderAPI().
+// Use MDK_VULKAN_RENDER_API_TYPE in type to supply these fields. An empty list has count 0.
+// Declared device extensions must have the features needed by MDK enabled, including samplerYcbcrConversion for native buffer import.
+// Listing VK_KHR_sampler_ycbcr_conversion declares samplerYcbcrConversion, also on Vulkan 1.1+ where the feature is core but must still be enabled.
+// Native buffer and DMA-BUF imports also require VK_EXT_queue_family_foreign.
+// TODO: Accept enabled Vulkan features separately from extension names.
+// Listing VK_EXT_metal_objects also declares that instance creation requested Metal device export
+// with VK_EXPORT_METAL_OBJECT_TYPE_METAL_DEVICE_BIT_EXT in VkInstanceCreateInfo::pNext.
+    uint32_t instance_extension_count;
+    const char* const* instance_extensions;
+    const char* const* device_extensions;
+    uint32_t device_extension_count;
+    uint8_t reserved_opt[32 - 2 * sizeof(const char* const*) - 2 * sizeof(uint32_t)];
 };
+
+// The extension layout marker distinguishes these fields from the original reserved bytes.
+#define MDK_VULKAN_RENDER_API_TYPE ((MDK_RenderAPI)(MDK_RenderAPI_Vulkan | (3u << 29) | (sizeof(struct mdkVulkanRenderAPI) << 16)))

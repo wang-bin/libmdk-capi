@@ -31,7 +31,7 @@ struct RenderAPI {
 
     //Type type() const { return Type(type_ & 0xffff);}
 protected:
-    Type type_ = Type::Invalid; // high 16 bits: 1bit(sign) 0 1bit 1(to be compatible with old lib) + 15bit struct size since 0.27.0+. major + minor version since 0.17.0, to unbreak abi for my flawed design
+    Type type_ = Type::Invalid; // high 16 bits: 1bit(sign) 0 1bit 1(to be compatible with old lib) + 1bit Vulkan extension layout marker + 13bit struct size since 0.27.0+. major + minor version since 0.17.0, to unbreak abi for my flawed design
 
     Type versioned(Type t, size_t sz) const { return Type(t | (1 << 30) | (sz << 16));}
 };
@@ -184,12 +184,13 @@ struct D3D12RenderAPI : RenderAPI {
 // always declare
 struct VulkanRenderAPI final : RenderAPI {
     VulkanRenderAPI() {
-        type_ = versioned(RenderAPI::Vulkan, sizeof(*this));
+        type_ = Type(versioned(RenderAPI::Vulkan, sizeof(*this)) | (1u << 29)); // Same extension layout marker as MDK_VULKAN_RENDER_API_TYPE.
     }
 
 #if (VK_VERSION_1_0+0)
     VkInstance instance = VK_NULL_HANDLE; // Required for external rendering.
     VkPhysicalDevice phy_device = VK_NULL_HANDLE; // Required for external rendering.
+// A supplied device must enable samplerYcbcrConversion to import (Android, OHOS etc.) hardware buffers with external formats.
     VkDevice device = VK_NULL_HANDLE; // Required for external rendering.
     VkQueue graphics_queue = VK_NULL_HANDLE; // OPTIONAL. If null, will use gfx_queue_index. NOT required if vk is create internally
 /*!
@@ -258,15 +259,26 @@ struct VulkanRenderAPI final : RenderAPI {
     bool debug = false;
     uint8_t buffers = 2; // 2 for double-buffering
     int device_index = 0; // -1: dGPU > iGPU > vGPU > software > others. >=0: index
-    uint32_t max_version = 0; // requires vulkan 1.1
+// Caps the API version when MDK creates the instance (0: use the loader maximum) and reports the actual version on output.
+// For a supplied instance, pass VkApplicationInfo::apiVersion from its creation. 0 is unknown and disables imports that need Vulkan 1.1+, e.g. DMA-BUF.
+    uint32_t max_version = 0;
     int gfx_queue_index = 0; // OPTIONAL
     int transfer_queue_index = -1; // OPTIONAL. if not set, will use gfx queue
     int compute_queue_index = -1; // OPTIONAL. if not set, will use gfx queue
 
     int depth = 8;
-// Set to 1 when the foreign instance declared Metal device export and the device enabled VK_EXT_metal_objects.
-    uint8_t export_metal_device = 0;
-    //const char*
-    std::array<uint8_t, 31> reserved_opt = {};
+// Enabled extensions of the supplied handles. The lists and counts are input only for setRenderAPI().
+// Do not read these fields from the object returned by renderAPI().
+// Declared device extensions must have the features needed by MDK enabled, including samplerYcbcrConversion for native buffer import.
+// Listing VK_KHR_sampler_ycbcr_conversion declares samplerYcbcrConversion, also on Vulkan 1.1+ where the feature is core but must still be enabled.
+// Native buffer and DMA-BUF imports also require VK_EXT_queue_family_foreign.
+// TODO: Accept enabled Vulkan features separately from extension names.
+// Listing VK_EXT_metal_objects also declares that instance creation requested Metal device export
+// with VK_EXPORT_METAL_OBJECT_TYPE_METAL_DEVICE_BIT_EXT in VkInstanceCreateInfo::pNext.
+    uint32_t instance_extension_count = 0;
+    const char* const* instance_extensions = nullptr;
+    const char* const* device_extensions = nullptr;
+    uint32_t device_extension_count = 0;
+    std::array<uint8_t, 32 - 2 * sizeof(const char* const*) - 2 * sizeof(uint32_t)> reserved_opt = {};
 };
 MDK_NS_END
